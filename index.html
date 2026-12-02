@@ -3,6 +3,7 @@
 <script>(function(){var t='light';try{t=localStorage.getItem('sh-theme')||'light'}catch(e){}if(t!=='dark')t='light';document.documentElement.dataset.theme=t})()</script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}html.theming,html.theming *{transition:background-color .3s ease,border-color .3s ease,color .3s ease!important}</style>
 <link rel="stylesheet" href="skin.css">
+<link rel="stylesheet" href="public.css">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boolean Search Stringer</title>
 <meta name="description" content="Every Boolean search string for a role, ready to open in Google, LinkedIn and GitHub. Free, runs in your browser.">
@@ -164,7 +165,7 @@ dialog textarea{width:100%;font:12px/1.6 var(--mono);min-height:280px;color:var(
 </style>
 
 <div class="wrap">
-  <div class="top"><span class="eyebrow">Sourcing · role string pack</span></div>
+  <div class="top"><span class="eyebrow">Boolean Stringer<i class="sep"></i><span class="tag">Free sourcing tool</span></span></div>
   <div class="hero">
     <div>
       <h1>Boolean <span class="b">Search</span> Stringer</h1>
@@ -247,7 +248,8 @@ dialog textarea{width:100%;font:12px/1.6 var(--mono);min-height:280px;color:var(
 </dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script>window.HUB_PUBLIC={self:'stringer',links:{xray:'https://xray-finder.vercel.app/',stringer:'https://boolean-search-stringer.vercel.app/'}};</script>
+<script>window.HUB_PUBLIC={self:'stringer',repo:'https://github.com/shekhawatm/boolean-search-stringer',links:{xray:'https://xray-finder.vercel.app/',stringer:'https://boolean-search-stringer.vercel.app/'}};</script>
+<script>window.HUB_LANDING={"howTitle":"One role in, a whole pack of search strings out.","steps":[["Pick a role","Start from one of ten ready-made roles, or type the job titles yourself."],["Shape the search","Add must-haves, nice-to-haves, exclusions, location and seniority, then choose how wide to go."],["Copy or open","Copy the whole pack, or open any string straight in Google, LinkedIn or GitHub."]],"featTitle":"Every string you need for a role, at once.","features":[["layers","A full string pack","LinkedIn Recruiter, Google X-ray, GitHub, X and portfolio sites, all from one form."],["spark","Best fit first","The strings that work best for the role's family are marked and shown first."],["slider","How wide","Slide from a narrow, exact search to a broad one and watch every string change."],["gauge","Live as you type","Edit anything and the whole pack rewrites itself, with a character count on each string."],["copy","Copy the whole pack","One click copies every string, ready to paste into your notes or your ATS."],["bookmark","Saved packs","Keep the packs you reuse. They stay in this browser only."]],"ctaTitle":"Build every string for your next role.","ctaText":"Free to use. No sign-in, no tracking, and nothing leaves your browser.","other":{"name":"X-Ray Finder","url":"https://xray-finder.vercel.app/"},"by":"Manish Shekhawat","byUrl":"https://manish-portfolio-sepia.vercel.app/"};</script>
 <script src="hub.js"></script>
 <script>
 (() => {
