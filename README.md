@@ -14,4 +14,8 @@ Describe the role once and get a ready pack of search strings for LinkedIn, Goog
 - Copy the whole pack, or open any string
 - Press ⌘K to jump anywhere
 
+## Built with
+
+React and TypeScript, bundled with Vite. The ⌘K menu uses cmdk, and saved packs use zustand.
+
 Also try: [X-Ray Finder](https://xray-finder.vercel.app). Made by [Manish Shekhawat](https://manish-portfolio-sepia.vercel.app).
