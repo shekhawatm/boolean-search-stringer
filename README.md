@@ -14,4 +14,4 @@ Describe the role once and get a ready pack of search strings for LinkedIn, Goog
 - Copy the whole pack, or open any string
 - Press ⌘K to jump anywhere
 
-Sister tool: [X-Ray Finder](https://xray-finder.vercel.app). Made by [Manish Shekhawat](https://manish-portfolio-sepia.vercel.app).
+Also try: [X-Ray Finder](https://xray-finder.vercel.app). Made by [Manish Shekhawat](https://manish-portfolio-sepia.vercel.app).
