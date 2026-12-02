@@ -13,7 +13,8 @@ Sister tool: [X-Ray Finder](https://xray-finder.vercel.app), for one precise str
 - **How wide:** slide from a narrow, exact search to a broad one, and see the strings change.
 - **Copy or open:** copy any string, or open it straight in Google or the network's own search.
 - **Saved packs:** keep the ones you reuse. They are stored in this browser only.
-- **Light and dark themes,** plus Fred, a small helper who gives tips as you go.
+- **⌘K command palette:** press ⌘K (Ctrl+K on Windows) or `/` to jump to any role, set how wide to search, or run an action such as Copy the whole pack, without touching the mouse. Use ↑ ↓ to move, ↵ to run and esc to close.
+- **Dark and light themes:** dark by default, light one click away. Fred, a small helper, gives tips as you go.
 
 ## How it works
 
