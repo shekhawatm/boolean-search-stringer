@@ -159,6 +159,11 @@ textarea.input-big { border-radius: var(--r-md); }
   .intro { margin-bottom: var(--s5); }
   .tool-card { padding: 40px; gap: var(--s5); }
   .adv { margin: 0 -40px -40px; padding-inline: 40px; }
+  /* a smaller Fred on desktop too, so the title leads */
+  .fred { width: 76px; height: 108px; }
+  .fred img { height: 92px; bottom: 10px; }
+  .fred img.clip { height: 98px; bottom: 7px; }
+  .fred::before { width: 50px; height: 10px; margin-left: -25px; }
 }
 
 @media (max-width: 640px) {
