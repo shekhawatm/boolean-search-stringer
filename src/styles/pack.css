@@ -1,0 +1,65 @@
+/* Boolean Stringer only: the "How wide" switch, the string cards and the copy-by-hand dialog.
+   Colours, spacing and motion all come from tokens.css. */
+
+.example[aria-pressed="true"] { border-color: var(--warm); box-shadow: inset 0 0 0 1px var(--warm); }
+
+.seg-wide { display: flex; width: 100%; }
+.seg-wide button { flex: 1; min-height: var(--tap); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 6px 8px; line-height: 1.25; transition: background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+.seg-wide button span { font-size: var(--fs-md); }
+.seg-wide button small { font-size: var(--fs-xs); font-weight: 400; color: var(--muted); }
+
+.pack h2.field-label { margin: 0; }
+.scards { display: flex; flex-direction: column; gap: var(--s3); }
+
+.scard {
+  display: flex; flex-direction: column; gap: var(--s2);
+  padding: var(--s3); border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--border);
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.scard:hover { box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+.scard.best { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.scard.enter { animation: slide var(--t-med) var(--ease) both; }
+.scard .ch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px var(--s2); }
+.scard h3 { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.scard .mt { margin-left: auto; }
+.scard .mt .meter { margin: 0; }
+.badge { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-xs); background: var(--surface-2); color: var(--muted); }
+.badge.best { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.badge.upd { display: none; background: var(--warm-soft); color: var(--warm-text); font-weight: 600; }
+.scard.changed .badge.upd { display: inline-flex; animation: updFade 2.4s var(--ease) forwards; }
+.scard.changed .out { animation: flash 700ms var(--ease); }
+.scard .out { min-height: 0; max-height: 200px; font-size: 14px; }
+.out.flash { animation: flash 700ms var(--ease); }
+.why { margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+.bar { height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: inherit; transition: width var(--t-med) var(--ease); }
+.bar.over i { background: var(--bad); }
+.btn.sm { min-height: 40px; padding: 0 14px; font-size: var(--fs-sm); }
+@media (pointer: coarse) { .btn.sm { min-height: var(--tap); } }
+
+.more > summary { cursor: pointer; min-height: var(--tap); display: flex; align-items: center; gap: var(--s2); color: var(--accent-text); font-weight: 600; font-size: var(--fs-sm); list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::before { content: "+"; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); }
+.more[open] > summary::before { content: "–"; }
+.more[open] > .scards { animation: slide var(--t-med) var(--ease); }
+
+#packDlg {
+  width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 64px);
+  padding: var(--s4); border: 1px solid var(--border); border-radius: var(--r-lg);
+  background: var(--surface); color: var(--text); box-shadow: var(--shadow-md);
+}
+#packDlg::backdrop { background: color-mix(in srgb, var(--text) 35%, transparent); }
+#packDlg h3 { margin: 0 0 var(--s1); font-size: var(--fs-lg); }
+#packDlg .hint { margin: 0 0 var(--s2); }
+#packDlg textarea { width: 100%; min-height: 240px; font: 13px/1.6 var(--mono); }
+.btn-row.end { justify-content: flex-end; margin-top: var(--s3); }
+
+@keyframes updFade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (max-width: 640px) {
+  /* let the Copy bar join the tool card's flow, so it can stick to the bottom of the screen */
+  .pack { display: contents; }
+  .scard .mt { margin-left: 0; width: 100%; }
+  .seg-wide button small { display: none; }
+}
