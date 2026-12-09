@@ -1,0 +1,170 @@
+/* Boolean Stringer's own skin, loaded after the shared ui.css and pack.css.
+   A calm, spacious and refined feel: warm paper, a soft lavender and pink wash, a centred serif title
+   and dark pill buttons with a small arrow. Only colours, shapes and spacing change here;
+   the layout and behaviour stay in ui.css. The serif is a system font: nothing is downloaded. */
+
+:root {
+  --serif: "Iowan Old Style", "New York", ui-serif, "Palatino Linotype", Palatino, Georgia, serif;
+  --r-xl: 28px;
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 12px;
+  --content: 720px;
+
+  --bg: #faf9f7;
+  --surface: #fffefc;
+  --surface-2: #f4f2ee;
+  --surface-glass: rgba(255, 254, 252, .78);
+  --border: #e9e6e0;
+  --border-strong: #d6d2ca;
+  --text: #14121a;
+  --muted: #5c5866;
+  --accent: #6545d8;
+  --accent-2: #7253e6;
+  --accent-ink: #fdfcff;
+  --accent-text: #5a3bcb;
+  --accent-soft: #efeafd;
+  --warm: #e27fb0;
+  --warm-text: #a8326f;
+  --warm-soft: #fbe8f1;
+  --good: #23704c;
+  --bad: #b2372e;
+  --bad-soft: #fbe5e2;
+  --mark: #fff0b8;
+  --glow-1: rgba(167, 139, 250, .30);
+  --glow-2: rgba(244, 164, 206, .24);
+  --glow-3: rgba(147, 197, 253, .18);
+  --pill-bg: #14121a;
+  --pill-ink: #faf9f7;
+  --shadow-lg: 0 40px 90px -40px rgba(80, 60, 140, .28), 0 1px 2px rgba(20, 18, 26, .04);
+  --shadow-btn: 0 10px 24px -12px rgba(20, 18, 26, .55);
+}
+
+:root[data-theme="dim"] {
+  --bg: #1d1a22;
+  --surface: #25212b;
+  --surface-2: #2d2834;
+  --surface-glass: rgba(37, 33, 43, .8);
+  --border: #38323f;
+  --border-strong: #4b4454;
+  --text: #ede8f2;
+  --muted: #b5adc0;
+  --accent: #c0afff;
+  --accent-2: #cfc2ff;
+  --accent-ink: #1d1a22;
+  --accent-text: #c9baff;
+  --accent-soft: #352d48;
+  --warm: #f0a8cc;
+  --warm-text: #f4b8d6;
+  --warm-soft: #3d2a36;
+  --good: #96d3b0;
+  --bad: #f4a49a;
+  --bad-soft: #472c2c;
+  --mark: #5b4a22;
+  --glow-1: rgba(192, 175, 255, .14);
+  --glow-2: rgba(240, 168, 204, .10);
+  --glow-3: rgba(147, 197, 253, .06);
+  --pill-bg: #ede8f2;
+  --pill-ink: #1d1a22;
+  --shadow-lg: 0 40px 90px -40px rgba(0, 0, 0, .7), 0 0 0 1px rgba(255, 255, 255, .03);
+  --shadow-btn: 0 10px 24px -12px rgba(0, 0, 0, .7);
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f0d16;
+  --surface: #17141f;
+  --surface-2: #201c2a;
+  --surface-glass: rgba(23, 20, 31, .78);
+  --border: #2d2838;
+  --border-strong: #3e384c;
+  --text: #efecf6;
+  --muted: #aca6bb;
+  --accent: #b39dff;
+  --accent-2: #c4b2ff;
+  --accent-ink: #15111f;
+  --accent-text: #c0afff;
+  --accent-soft: #2a2340;
+  --warm: #f3a6cf;
+  --warm-text: #f5b5d6;
+  --warm-soft: #3a2232;
+  --good: #86d6aa;
+  --bad: #ff9a90;
+  --bad-soft: #3b2224;
+  --mark: #4b4220;
+  --glow-1: rgba(179, 157, 255, .20);
+  --glow-2: rgba(243, 166, 207, .10);
+  --glow-3: rgba(120, 170, 255, .08);
+  --pill-bg: #efecf6;
+  --pill-ink: #0f0d16;
+  --shadow-lg: 0 40px 90px -40px rgba(0, 0, 0, .9), 0 0 0 1px rgba(255, 255, 255, .04), 0 0 100px -40px rgba(179, 157, 255, .3);
+  --shadow-btn: 0 10px 24px -12px rgba(0, 0, 0, .8);
+}
+
+/* a soft three-colour wash behind the title (decorative) */
+body::before {
+  height: 900px;
+  background:
+    radial-gradient(860px 480px at 50% -160px, var(--glow-1), transparent 70%),
+    radial-gradient(520px 360px at 88% 120px, var(--glow-2), transparent 70%),
+    radial-gradient(520px 360px at 8% 180px, var(--glow-3), transparent 70%);
+}
+
+/* a centred hero: Fred on top, a large serif title, a quiet lede */
+.intro { flex-direction: column; align-items: center; text-align: center; gap: var(--s2); }
+.intro-text { padding-bottom: 0; }
+.helper { order: -1; flex-direction: row; align-items: center; gap: var(--s2); }
+.bubble { align-self: center; margin-top: 0; border-radius: 14px 14px 4px 14px; text-align: left; }
+.fred { width: 96px; height: 136px; }
+.fred img { height: 120px; }
+.fred img.clip { height: 126px; }
+.fred::before { width: 64px; margin-left: -32px; }
+.eyebrow { color: var(--accent-text); background: var(--accent-soft); border-color: transparent; }
+.eyebrow::before { background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.intro h1 { font-family: var(--serif); font-weight: 500; letter-spacing: -.025em; font-size: 60px; line-height: 1.05; }
+.lede { margin-inline: auto; }
+.how h2 { font-family: var(--serif); font-weight: 500; font-size: 30px; letter-spacing: -.02em; }
+
+/* the tool card: no hairline, a soft lifted shadow, lots of room */
+.tool-card { border-color: var(--border); }
+.tool-card::before { display: none; }
+.field-label.big { text-transform: none; letter-spacing: 0; font-size: var(--fs-md); color: var(--text); }
+
+/* fields, chips and buttons are soft pills */
+input[type="text"], input:not([type]), select, textarea { background-color: var(--surface); border-color: var(--border-strong); }
+:is(input, textarea).input-big { border-radius: var(--r-pill); padding-left: 52px; background-position: 20px 50%; }
+textarea.input-big { border-radius: var(--r-md); }
+.chip, .example, .seg, .seg button, .btn { border-radius: var(--r-pill); }
+.seg { padding: 5px; }
+
+/* dark pill buttons; the big one gets a small round arrow, as in calm mail apps */
+.btn.primary {
+  background: var(--pill-bg); color: var(--pill-ink); border-color: transparent; box-shadow: var(--shadow-btn); filter: none;
+}
+.btn.primary:hover { filter: none; background: color-mix(in srgb, var(--pill-bg) 86%, var(--accent)); box-shadow: var(--shadow-btn); }
+.btn.primary:not(.sm)::after {
+  content: "→"; display: inline-grid; place-items: center; width: 26px; height: 26px; margin-right: -12px;
+  border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: 15px; font-weight: 600;
+}
+.btn.primary[data-pulse] { animation: none; }
+
+/* the action bar sits on the card, without a box */
+.actions { background: none; border-color: transparent; padding: 0; margin: 0; }
+
+/* how it works: airy cards */
+.how-steps li { border-radius: var(--r-lg); padding: var(--s4); }
+.how-n { border-radius: 50%; background: var(--accent-soft); color: var(--accent-text); box-shadow: none; }
+
+@media (min-width: 641px) {
+  .page { padding-top: var(--s5); }
+  .intro { margin-bottom: var(--s5); }
+  .tool-card { padding: 40px; gap: var(--s5); }
+  .adv { margin: 0 -40px -40px; padding-inline: 40px; }
+}
+
+@media (max-width: 640px) {
+  .intro h1 { font-size: 40px; }
+  .helper .bubble { display: none; }
+  .tool-card { border-radius: var(--r-lg); }
+  /* phones keep the sticky copy bar from ui.css, as a glass strip */
+  .actions { background: var(--surface-glass); border-top: 1px solid var(--border); padding: 10px var(--s3) calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0 calc(-1 * var(--s3)) calc(-1 * var(--s3)); }
+}
