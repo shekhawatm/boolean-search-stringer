@@ -164,6 +164,11 @@ textarea.input-big { border-radius: var(--r-md); }
 @media (max-width: 640px) {
   .intro h1 { font-size: 40px; }
   .helper .bubble { display: none; }
+  /* a smaller Fred on phones, so the title and the tool come up sooner */
+  .fred { width: 60px; height: 88px; }
+  .fred img { height: 76px; bottom: 8px; }
+  .fred img.clip { height: 80px; bottom: 6px; }
+  .fred::before { width: 40px; height: 8px; margin-left: -20px; }
   .tool-card { border-radius: var(--r-lg); }
   /* phones keep the sticky copy bar from ui.css, as a glass strip */
   .actions { background: var(--surface-glass); border-top: 1px solid var(--border); padding: 10px var(--s3) calc(10px + env(safe-area-inset-bottom, 0px)); margin: 0 calc(-1 * var(--s3)) calc(-1 * var(--s3)); }
