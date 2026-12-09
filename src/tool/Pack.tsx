@@ -1,5 +1,7 @@
-// The string pack: a header with "Copy the whole pack", the best-fit cards, and the rest tucked under "More strings".
-import { Fragment, useLayoutEffect, useRef } from 'react';
+// The string pack: a short header, the big "Copy the whole pack" bar, the best-fit cards, and the
+// rest tucked under "More strings". Each card has its own Copy and Open buttons.
+import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { FredBot } from '../shared/FredBot';
 import { safeUrl } from '../shared/util';
 import { restartClass } from './anim';
 import type { CardState, PackView } from './packView';
@@ -18,36 +20,45 @@ interface Props extends CardActions {
   view: PackView;
   title: string;
   meta: string;
-  onCopyAll: () => void;
+  /** The live note ("2 strings updated just now"). */
+  live: ReactNode;
+  /** The Copy bar, drawn between the header and the cards. */
+  actions: ReactNode;
 }
 
-export function Pack({ view, title, meta, onCopyAll, ...actions }: Props) {
+export function Pack({ view, title, meta, live, actions, ...cardActions }: Props) {
   const best = view.pack.filter(isBest), more = view.pack.filter((s) => !isBest(s));
   const card = (s: PackItem, i: number) => (
-    <Card key={`${view.layout}:${s.id}`} s={s} i={i} st={view.cards[s.id]} {...actions} />
+    <Card key={`${view.layout}:${s.id}`} s={s} i={i} st={view.cards[s.id]} {...cardActions} />
   );
   return (
-    <div>
-      <div className="packhead">
-        <div><h2 id="packTitle">{title}</h2><div className="meta" id="packMeta">{meta}</div></div>
-        <button className="btn p" type="button" id="copyAll" onClick={onCopyAll}>Copy the whole pack</button>
+    <div className="result pack">
+      <div className="result-head">
+        <h2 className="field-label" id="packTitle">{title}</h2>
+        {live}
       </div>
-      <div className="cards" id="best">
-        {view.pack.length
-          ? best.map(card)
-          : <div className="empty">Pick a role above, or type a job title, and the pack appears here.</div>}
+      {view.pack.length > 0 && <p className="hint" id="packMeta">{meta}</p>}
+      {actions}
+      <div className="scards" id="best">
+        {view.pack.length ? best.map(card) : (
+          <div className="empty">
+            <FredBot size={44} />
+            <p>Type a job title above, or tap an example. Every string for it appears here as you type.</p>
+          </div>
+        )}
       </div>
-      <details className="more" id="moreBox" hidden={!more.length}>
-        <summary id="moreSum">{view.pack.length ? `${more.length} more string${more.length === 1 ? '' : 's'}, less useful for this role` : 'More strings'}</summary>
-        <div className="cards" id="more">{more.map(card)}</div>
-      </details>
-      <p className="foot">Google reads only the first 32 words of a query, so the bars on Google strings fill up as you add terms and turn amber past the limit. LinkedIn location is best set with its own filter, so it stays out of the LinkedIn strings.</p>
+      {more.length > 0 && (
+        <details className="more" id="moreBox">
+          <summary id="moreSum">{`${more.length} more string${more.length === 1 ? '' : 's'}, less useful for this role`}</summary>
+          <div className="scards" id="more">{more.map(card)}</div>
+        </details>
+      )}
     </div>
   );
 }
 
 function Card({ s, i, st, onCopied, onCopyBlocked, onOpen }: CardActions & { s: PackItem; i: number; st: CardState | undefined }) {
-  const el = useRef<HTMLDivElement>(null);
+  const el = useRef<HTMLElement>(null);
   const out = useRef<HTMLDivElement>(null);
   const ver = st?.ver ?? 0;
   const best = s.r >= 3;
@@ -82,20 +93,21 @@ function Card({ s, i, st, onCopied, onCopyBlocked, onOpen }: CardActions & { s: 
     }
   };
 
+  const hId = `h-${s.id}`;
   return (
-    <div ref={el} className={`card${best ? ' best' : ''}${ver ? ' changed' : ' enter'}`} data-id={s.id} style={{ animationDelay: `${Math.min(i, 8) * 55}ms` }}>
+    <article ref={el} className={`scard${best ? ' best' : ''}${ver ? ' changed' : ' enter'}`} data-id={s.id} aria-labelledby={hId} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
       <div className="ch">
-        <h3>{s.name}</h3>
-        {best && <span className="badge">Best fit</span>}
-        <span className="badge where">{s.where}</span>
-        <span className="badge upd">Updated</span>
+        <h3 id={hId}>{s.name}</h3>
+        {best && <span className="badge best">Best fit</span>}
+        <span className="badge">{s.where}</span>
+        <span className="badge upd" aria-hidden>Updated</span>
         <span className="mt">
           {s.google
             ? <span className={over ? 'meter warn' : 'meter'}>{w} of 32 words</span>
             : <span className="meter">{s.q.length} characters</span>}
         </span>
       </div>
-      {s.google && <div className={over ? 'bar over' : 'bar'}><i style={{ width: `${Math.min(100, (w / 32) * 100)}%` }} /></div>}
+      {s.google && <div className={over ? 'bar over' : 'bar'} aria-hidden><i style={{ width: `${Math.min(100, (w / 32) * 100)}%` }} /></div>}
       <p className="why">{whyText(s)}</p>
       <div className="out" id={`o-${s.id}`} ref={out}>
         {/* keyed by version so every piece is new and newly marked words replay their fade */}
@@ -106,11 +118,11 @@ function Card({ s, i, st, onCopied, onCopyBlocked, onOpen }: CardActions & { s: 
           })}
         </Fragment>
       </div>
-      <div className="row">
-        <button className={s.url ? 'btn sm' : 'btn sm p'} type="button" data-copy={s.id} onClick={copy}>Copy</button>
-        {s.url && <a className="btn sm p" data-open={s.id} href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" onClick={onOpen}>{s.label}</a>}
+      <div className="btn-row">
+        <button className={s.url ? 'btn sm' : 'btn sm primary'} type="button" data-copy={s.id} onClick={copy} aria-label={'Copy ' + s.name}>Copy</button>
+        {s.url && <a className="btn sm primary" data-open={s.id} href={safeUrl(s.url)} target="_blank" rel="noopener noreferrer" onClick={onOpen}>{s.label}</a>}
         {s.url2 && <a className="btn sm" data-open2={s.id} href={safeUrl(s.url2)} target="_blank" rel="noopener noreferrer" onClick={onOpen}>{s.label2}</a>}
       </div>
-    </div>
+    </article>
   );
 }

@@ -15,8 +15,8 @@ import { Helper, useHelper } from './Helper';
 import { PackDialog, Toast, useToast } from './Overlays';
 import { Pack } from './Pack';
 import { EMPTY_VIEW, nextView } from './packView';
-import { RolePanel } from './RolePanel';
-import { RolePicker } from './RolePicker';
+import { AdvancedFields, BreadthPicker, MainInput } from './RolePanel';
+import { EXAMPLE_ROLES, Examples, RolePicker } from './RolePicker';
 import { SavedPanel, type SavedPack } from './SavedPanel';
 import { addTitle, brief, buildPack, defaultSaveName, packMeta, packText, packTitle } from './strings';
 
@@ -66,6 +66,9 @@ export function App() {
   const [roleName, setRoleName] = useState(init.role);
   const [saveName, setSaveName] = useState('');
   const [dlg, setDlg] = useState({ text: '', n: 0 });
+  const advRef = useRef<HTMLDetailsElement>(null);
+  /** Goes up each time the pack goes from empty to ready, so the Copy button pulses once. */
+  const [pulse, setPulse] = useState(0);
   const helper = useHelper(init.idle);
   const { react, setIdle, typing } = helper;
   const toast = useToast();
@@ -83,7 +86,7 @@ export function App() {
   useEffect(() => { store.set(K_FORM, form); }, [form]);
 
   /* ---------- the live note under the headline ---------- */
-  const live = useRef<HTMLDivElement>(null);
+  const live = useRef<HTMLSpanElement>(null);
   const lastChange = useRef(0);
   const [liveText, setLiveText] = useState(FIRST_LIVE);
   useLayoutEffect(() => {
@@ -100,6 +103,13 @@ export function App() {
     }, 5000);
     return () => clearInterval(t);
   }, []);
+
+  const hasPack = pack.length > 0;
+  const hadPack = useRef(hasPack);
+  useEffect(() => {
+    if (hasPack && !hadPack.current) setPulse((n) => n + 1);
+    hadPack.current = hasPack;
+  }, [hasPack]);
 
   /* ---------- actions ---------- */
   const activeRole = roleOf(roleName)?.title === form.title ? roleName : '';
@@ -171,12 +181,18 @@ export function App() {
     toast.show('Deleted');
   };
 
+  const openAdv = () => { if (advRef.current) advRef.current.open = true; };
+
   /* ---------- ⌘K palette: same groups and labels as before ---------- */
   useCommands('stringer', () => [
     ...ROLE_NAMES.map((k) => ({
       group: 'Roles',
       label: k,
-      run: () => { pickRole(k); jumpTo(document.querySelector(`#roles [data-role="${CSS.escape(k)}"]`)); },
+      run: () => {
+        pickRole(k);
+        if (EXAMPLE_ROLES.includes(k)) jumpTo(document.getElementById('app'));
+        else { openAdv(); requestAnimationFrame(() => jumpTo(document.querySelector(`#roles [data-role="${CSS.escape(k)}"]`))); }
+      },
     })),
     ...BREADTHS.map((x) => ({
       group: 'How wide',
@@ -185,30 +201,42 @@ export function App() {
     })),
     { group: 'Actions', label: 'Save this search', run: save },
     { group: 'Actions', label: 'Copy the whole pack', run: copyAll },
+    { group: 'Actions', label: 'Show advanced options', run: () => { openAdv(); requestAnimationFrame(() => jumpTo(advRef.current)); } },
   ]);
 
+  const copyIcon = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
+  );
+
   return (
-    <Shell
-      site={site}
-      helper={<Helper view={helper.view} />}
-      heroExtra={
-        <div className="live" id="live" aria-live="polite" ref={live}>
-          <span className="dot" />
-          <span id="liveText">{liveText}</span>
-        </div>
-      }
-    >
-      <RolePicker active={activeRole} onPick={pickRole} />
-      <div className="cols">
-        <div className="brief">
-          <RolePanel form={form} breadth={breadth} onField={onField} onSuggest={onSuggest} onBreadth={chooseBreadth} />
-          <SavedPanel name={saveName} onName={setSaveName} onSave={save} onLoad={load} onDelete={del} />
-        </div>
+    <Shell site={site} helper={<Helper view={helper.view} />}>
+      <div className="tool-card">
+        <MainInput form={form} onField={onField} onSuggest={onSuggest} />
+        <Examples active={activeRole} onPick={pickRole} />
+        <BreadthPicker breadth={breadth} onBreadth={chooseBreadth} />
         <Pack
           view={view}
           title={title}
           meta={pack.length ? packMeta(b, pack, breadth) : ''}
-          onCopyAll={copyAll}
+          live={
+            <span className="live" id="live" ref={live}>
+              <span className="dot" aria-hidden />
+              <span id="liveText">{liveText}</span>
+            </span>
+          }
+          actions={
+            <div className="actions">
+              <div className="actions-main">
+                <button className="btn primary big" type="button" id="copyAll" onClick={copyAll} disabled={!hasPack} data-pulse={pulse || undefined} key={pulse}>
+                  {copyIcon}
+                  {hasPack ? `Copy all ${pack.length} strings` : 'Copy the whole pack'}
+                </button>
+              </div>
+              <div className="actions-sub">
+                <Toast msg={toast.msg} on={toast.on} />
+              </div>
+            </div>
+          }
           onCopied={(s) => {
             toast.show('Copied: ' + s.name);
             react('Copied. Paste it straight in.', 'email', 'joy');
@@ -216,9 +244,24 @@ export function App() {
           onCopyBlocked={() => toast.show('Selected. Press Ctrl+C or ⌘C.')}
           onOpen={() => react('Opening it. Skim page one, then tune.', 'laptop', 'magnify')}
         />
+        <details className="adv" ref={advRef}>
+          <summary>
+            Advanced options
+            <span className="adv-sum">Skills, words to leave out, location, seniority and all ten roles</span>
+          </summary>
+          <div className="adv-body">
+            <AdvancedFields form={form} onField={onField} />
+            <div className="adv-block">
+              <RolePicker active={activeRole} onPick={pickRole} />
+            </div>
+          </div>
+        </details>
+      </div>
+      <div className="below">
+        <SavedPanel name={saveName} onName={setSaveName} onSave={save} onLoad={load} onDelete={del} />
+        <p className="fine">Google reads only the first 32 words of a query, so the bars on Google strings fill up as you add terms and turn red past the limit. LinkedIn location is best set with its own filter, so it stays out of the LinkedIn strings.</p>
       </div>
       <PackDialog text={dlg.text} openN={dlg.n} />
-      <Toast msg={toast.msg} on={toast.on} />
     </Shell>
   );
 }

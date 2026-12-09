@@ -16,19 +16,21 @@ interface Props {
 export function SavedPanel({ name, onName, onSave, onLoad, onDelete }: Props) {
   const saved = useSavedFor<StringerPayload>('stringer');
   return (
-    <div className="panel">
-      <p className="ptitle">Saved packs</p>
-      <div className="row" style={{ marginTop: 10 }}>
-        <input type="text" id="sname" placeholder="Name, e.g. Designer LATAM" style={{ flex: 1, minWidth: 150 }} autoComplete="off" value={name} onChange={(e) => onName(e.target.value)} />
-        <button className="btn" type="button" id="save" onClick={onSave}>Save</button>
+    <details className="card fold" open={saved.length > 0 || undefined}>
+      <summary className="card-title">Saved packs{saved.length ? ` (${saved.length})` : ''}</summary>
+      <form className="save-row" onSubmit={(e) => { e.preventDefault(); onSave(); }}>
+        <label className="sr-only" htmlFor="sname">Name for this pack</label>
+        <input type="text" id="sname" placeholder="Name it, e.g. Designer LATAM" autoComplete="off" maxLength={80} value={name} onChange={(e) => onName(e.target.value)} />
+        <button className="btn" type="submit" id="save">Save</button>
+      </form>
+      <div id="savedList">
+        {saved.length ? (
+          <ul className="saved-list">
+            {saved.map((s) => <SavedRow key={s._id} s={s} onLoad={onLoad} onDelete={onDelete} />)}
+          </ul>
+        ) : <p className="hint">Nothing saved yet. Saved packs stay in this browser only.</p>}
       </div>
-      <div id="savedList" style={{ marginTop: 8 }}>
-        {saved.length
-          ? saved.map((s) => <SavedRow key={s._id} s={s} onLoad={onLoad} onDelete={onDelete} />)
-          : <div className="hint">Nothing saved yet.</div>}
-      </div>
-      <div className="hint">Saved in this browser.</div>
-    </div>
+    </details>
   );
 }
 
@@ -47,12 +49,12 @@ function SavedRow({ s, onLoad, onDelete }: { s: SavedPack; onLoad: (s: SavedPack
   };
 
   return (
-    <div className="saved">
-      <div><b>{s.name ?? ''}</b><span> · {isBreadth(s.breadth) ? BNAME[s.breadth] : ''}</span></div>
-      <div className="row">
+    <li className="saved">
+      <span className="saved-name"><b>{s.name ?? ''}</b><span>{isBreadth(s.breadth) ? BNAME[s.breadth] : ''}</span></span>
+      <span className="saved-btns">
         <button className="chip" type="button" onClick={() => onLoad(s)}>Load</button>
-        <button className={armed ? 'chip danger armed' : 'chip danger'} type="button" onClick={del}>{armed ? 'Click to confirm' : 'Delete'}</button>
-      </div>
-    </div>
+        <button className={armed ? 'chip danger armed' : 'chip danger'} type="button" onClick={del}>{armed ? 'Press again to delete' : 'Delete'}</button>
+      </span>
+    </li>
   );
 }

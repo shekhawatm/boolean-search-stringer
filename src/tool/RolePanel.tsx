@@ -1,52 +1,83 @@
-// "The role" panel: titles (with suggested extra titles), skills, exclusions, location, seniority and breadth.
+// The form, split in two: the main "Role or skills" box with "How wide" (always visible), and the
+// rest (skills, exclusions, location, seniority) under Advanced options.
 import { BREADTHS, BREADTH_HINT, COUNTRIES, type Breadth, type FormVals } from './data';
 import { suggestions } from './strings';
 
-interface Props {
-  form: FormVals;
-  breadth: Breadth;
-  onField: <K extends keyof FormVals>(key: K, value: FormVals[K]) => void;
-  onSuggest: (title: string) => void;
-  onBreadth: (b: Breadth) => void;
+type OnField = <K extends keyof FormVals>(key: K, value: FormVals[K]) => void;
+
+const textProps = (form: FormVals, onField: OnField) => (key: Exclude<keyof FormVals, 'noin'>) => ({
+  id: key,
+  value: form[key],
+  onChange: (e: { target: { value: string } }) => onField(key, e.target.value),
+});
+
+export function MainInput({ form, onField, onSuggest }: { form: FormVals; onField: OnField; onSuggest: (t: string) => void }) {
+  const text = textProps(form, onField);
+  const more = suggestions(form.title).slice(0, 3);
+  return (
+    <div className="field main-field">
+      <label className="field-label big" htmlFor="title">Role or skills</label>
+      <input type="text" {...text('title')} className="input-big" placeholder="e.g. Product Designer, UX Designer" autoComplete="off" aria-describedby="titleHint" enterKeyHint="done" />
+      <p className="hint" id="titleHint">Add a few job titles, separated by commas. The first ones count most.</p>
+      {more.length > 0 && (
+        <div className="suggest" id="sugg">
+          <span className="hint">Also try:</span>
+          {more.map((t) => (
+            <button key={t} type="button" className="chip add" data-sug={t} onClick={() => onSuggest(t)}>+ {t}</button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
-export function RolePanel({ form, breadth, onField, onSuggest, onBreadth }: Props) {
-  const text = (key: Exclude<keyof FormVals, 'noin'>) => ({
-    id: key,
-    value: form[key],
-    onChange: (e: { target: { value: string } }) => onField(key, e.target.value),
-  });
-  const bi = BREADTHS.findIndex((x) => x.id === breadth);
-
+export function BreadthPicker({ breadth, onBreadth }: { breadth: Breadth; onBreadth: (b: Breadth) => void }) {
   return (
-    <div className="panel">
-      <p className="ptitle">The role</p>
-      <label htmlFor="title">Job titles</label>
-      <input type="text" {...text('title')} placeholder="Product Designer, UX Designer" autoComplete="off" />
-      <div className="hint">Separate with commas. The first ones count most.</div>
-      <div className="row" id="sugg" style={{ marginTop: 8 }}>
-        {suggestions(form.title).map((t) => (
-          <button key={t} type="button" className="chip add" data-sug={t} onClick={() => onSuggest(t)}>{t}</button>
+    <div className="field">
+      <span className="field-label" id="breadthL">How wide</span>
+      <div className="seg seg-wide" id="breadth" role="group" aria-labelledby="breadthL" aria-describedby="breadthHint">
+        {BREADTHS.map((x) => (
+          <button key={x.id} type="button" data-b={x.id} aria-pressed={x.id === breadth} onClick={() => onBreadth(x.id)}>
+            <span>{x.label}</span><small>{x.small}</small>
+          </button>
         ))}
       </div>
+      <p className="hint" id="breadthHint">{BREADTH_HINT[breadth]}</p>
+    </div>
+  );
+}
 
-      <label htmlFor="must">Must-have skills</label>
-      <input type="text" {...text('must')} placeholder="Figma, design systems" autoComplete="off" />
-      <div className="hint">Most important first. Use | for either: Go | Golang.</div>
-
-      <label htmlFor="nice">Nice-to-have <span style={{ fontWeight: 400 }}>· any one is enough</span></label>
-      <input type="text" {...text('nice')} placeholder="prototyping, user research" autoComplete="off" />
-
-      <label htmlFor="exc">Exclude</label>
-      <input type="text" {...text('exc')} placeholder="intern, student" autoComplete="off" />
-
-      <div className="row" style={{ gap: 12 }}>
-        <div style={{ flex: '1 1 150px' }}>
-          <label htmlFor="loc">Location</label>
-          <input type="text" {...text('loc')} list="places" placeholder="Brazil | Argentina" autoComplete="off" />
+export function AdvancedFields({ form, onField }: { form: FormVals; onField: OnField }) {
+  const text = textProps(form, onField);
+  return (
+    <fieldset className="adv-fields">
+      <legend className="sr-only">Shape the search</legend>
+      <div className="grid2">
+        <div className="field">
+          <label className="field-label" htmlFor="must">Must-have skills</label>
+          <input type="text" {...text('must')} placeholder="Figma, design systems" autoComplete="off" aria-describedby="mustHint" />
+          <p className="hint" id="mustHint">Most important first. Use | for either: Go | Golang.</p>
         </div>
-        <div style={{ flex: '1 1 120px' }}>
-          <label htmlFor="sen">Seniority</label>
+        <div className="field">
+          <label className="field-label" htmlFor="nice">Nice to have</label>
+          <input type="text" {...text('nice')} placeholder="prototyping, user research" autoComplete="off" aria-describedby="niceHint" />
+          <p className="hint" id="niceHint">Any one of these is enough.</p>
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="exc">Leave out</label>
+          <input type="text" {...text('exc')} placeholder="intern, student" autoComplete="off" aria-describedby="excHint" />
+          <p className="hint" id="excHint">Pages with these words are skipped.</p>
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="loc">Location</label>
+          <input type="text" {...text('loc')} list="places" placeholder="Brazil | Argentina" autoComplete="off" aria-describedby="locHint" />
+          <datalist id="places">
+            {COUNTRIES.map((c) => <option key={c} value={c} />)}
+          </datalist>
+          <p className="hint" id="locHint">Used in Google strings. On LinkedIn, set it with LinkedIn’s own filter.</p>
+        </div>
+        <div className="field">
+          <label className="field-label" htmlFor="sen">Seniority</label>
           <select {...text('sen')}>
             <option value="">Any</option>
             <option value="senior">Senior</option>
@@ -55,23 +86,10 @@ export function RolePanel({ form, breadth, onField, onSuggest, onBreadth }: Prop
           </select>
         </div>
       </div>
-      <datalist id="places">
-        {COUNTRIES.map((c) => <option key={c} value={c} />)}
-      </datalist>
       <label className="check">
-        <input type="checkbox" id="noin" checked={form.noin} onChange={(e) => onField('noin', e.target.checked)} /> Leave out India (country and main cities)
+        <input type="checkbox" id="noin" checked={form.noin} onChange={(e) => onField('noin', e.target.checked)} />
+        <span>Leave out India (the country and its main cities)</span>
       </label>
-
-      <label htmlFor="breadth">How wide</label>
-      <div className="breadth" id="breadth" role="group" aria-label="How wide">
-        <span className="thumb" id="thumb" style={{ transform: `translateX(${bi * 100}%)` }} />
-        {BREADTHS.map((x) => (
-          <button key={x.id} type="button" data-b={x.id} className={x.id === breadth ? 'on' : undefined} onClick={() => onBreadth(x.id)}>
-            {x.label}<small>{x.small}</small>
-          </button>
-        ))}
-      </div>
-      <div className="hint" id="breadthHint">{BREADTH_HINT[breadth]}</div>
-    </div>
+    </fieldset>
   );
 }
