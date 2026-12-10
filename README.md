@@ -1,10 +1,14 @@
 # Boolean Stringer
 
+[![GitHub stars](https://img.shields.io/github/stars/shekhawatm/boolean-search-stringer?style=social)](https://github.com/shekhawatm/boolean-search-stringer/stargazers)
+
 Every search string, in one go.
 
 Describe the role once and get a ready pack of search strings for LinkedIn, Google, GitHub and more. Free, no sign-in, and nothing leaves your browser.
 
 **[Open Boolean Stringer →](https://boolean-search-stringer.vercel.app)**
+
+⭐ If it saves you time, [star the repo](https://github.com/shekhawatm/boolean-search-stringer) so other recruiters can find it too.
 
 ## What you can do
 
