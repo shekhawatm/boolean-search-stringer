@@ -1,11 +1,15 @@
 // The string pack: a short header, the big "Copy the whole pack" bar, the best-fit cards, and the
 // rest tucked under "More strings". Each card has its own Copy and Open buttons.
 import { Fragment, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Brand } from '../shared/brands';
 import { FredBot } from '../shared/FredBot';
 import { safeUrl } from '../shared/util';
 import { restartClass } from './anim';
 import type { CardState, PackView } from './packView';
 import { highlight, isBest, whyText, words, type PackItem } from './strings';
+
+/** The network logo shown before each string's name. */
+const CARD_LOGO: Record<string, string> = { lir: 'linkedin', lis: 'linkedin', xli: 'linkedin', ghn: 'github', xgh: 'github', xso: 'stackoverflow', xpf: 'dribbble', xx: 'x', xcv: 'google' };
 
 export interface CardActions {
   /** The string is on the clipboard. */
@@ -97,6 +101,7 @@ function Card({ s, i, st, onCopied, onCopyBlocked, onOpen }: CardActions & { s: 
   return (
     <article ref={el} className={`scard${best ? ' best' : ''}${ver ? ' changed' : ' enter'}`} data-id={s.id} aria-labelledby={hId} style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
       <div className="ch">
+        {CARD_LOGO[s.id] && <span className="scard-ic"><Brand k={CARD_LOGO[s.id]} /></span>}
         <h3 id={hId}>{s.name}</h3>
         {best && <span className="badge best">Best fit</span>}
         <span className="badge">{s.where}</span>
