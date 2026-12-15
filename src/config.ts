@@ -12,8 +12,14 @@ export const site: SiteConfig = {
     hero: {
       eyebrow: "Free · No sign-in",
       title: "Every search string, in one go.",
-      sub: "Describe the role once. Get a ready pack for LinkedIn, Google and GitHub."
+      sub: "Describe the role once. Get a ready pack for LinkedIn, Google and GitHub.",
+      mark: "in one go"
     },
+    stats: [
+      ["10", "Ready-made roles"],
+      ["1 click", "To copy the whole pack"],
+      ["0", "Sign-ups or tracking"]
+    ],
     howTitle: "One role in. A whole pack out.",
     howSub: "Pick a role, shape it, copy the pack.",
     steps: [
