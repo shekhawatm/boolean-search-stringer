@@ -1,5 +1,7 @@
 // Ready-made roles: three as one-click examples under the main box, all ten under Advanced options.
+import { useState } from 'react';
 import { ROLE_NAMES } from './data';
+import { LIBRARY_COUNT, ROLE_LIBRARY, type LibNet, type LibraryRole } from './library';
 
 /** The three roles offered as examples. */
 export const EXAMPLE_ROLES = ['Product designer', 'Software engineer', 'Account executive'];
@@ -33,6 +35,46 @@ export function RolePicker({ active, onPick }: Props) {
         ))}
       </div>
       <p className="hint">Fills in titles, skills and words to leave out. Location stays as you set it.</p>
+    </div>
+  );
+}
+
+const NET_NAME: Record<LibNet, string> = {
+  linkedin: 'LinkedIn', github: 'GitHub', stackoverflow: 'Stack Overflow', dribbble: 'Dribbble', behance: 'Behance',
+  figma: 'Figma', instagram: 'Instagram', youtube: 'YouTube', medium: 'Medium', producthunt: 'Product Hunt', x: 'X',
+};
+
+interface LibraryProps {
+  /** The library role last loaded, or null. */
+  active: LibraryRole | null;
+  onPick: (r: LibraryRole) => void;
+  /** X-Ray Finder's address, for searching where the work shows. */
+  xrayUrl: string;
+}
+
+/** One-click roles for every function, grouped by function. */
+export function RoleLibrary({ active, onPick, xrayUrl }: LibraryProps) {
+  const [group, setGroup] = useState(ROLE_LIBRARY[0].id);
+  const g = ROLE_LIBRARY.find((x) => x.id === group) ?? ROLE_LIBRARY[0];
+  return (
+    <div className="rolelib">
+      <span className="field-label" id="libL">One-click roles <span className="rolelib-n">{LIBRARY_COUNT}</span></span>
+      <div className="rolelib-groups" role="tablist" aria-labelledby="libL">
+        {ROLE_LIBRARY.map((x) => (
+          <button key={x.id} type="button" role="tab" aria-selected={x.id === g.id} className="rolelib-g" onClick={() => setGroup(x.id)}>{x.label}</button>
+        ))}
+      </div>
+      <div className="rolelib-roles" role="tabpanel">
+        {g.roles.map((r) => (
+          <button key={r.name} type="button" className="example" aria-pressed={active?.name === r.name} onClick={() => onPick(r)}>{r.name}</button>
+        ))}
+      </div>
+      {active && (
+        <p className="rolelib-best">
+          <span>Their work shows on {active.nets.map((k) => NET_NAME[k]).join(', ')}.</span>
+          <a href={xrayUrl}>Search there with X-Ray Finder</a>
+        </p>
+      )}
     </div>
   );
 }

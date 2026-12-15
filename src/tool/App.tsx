@@ -10,13 +10,15 @@ import { restartClass } from './anim';
 import {
   BREADTHS, BREADTH_SAY, EMPTY_FORM, FIRST_LIVE, ROLE_FRED, ROLE_NAMES, isBreadth, roleOf,
   type Breadth, type FormVals, type PoseName,
+  famOf,
 } from './data';
 import { Helper, useHelper } from './Helper';
 import { PackDialog, Toast, useToast } from './Overlays';
 import { Pack } from './Pack';
 import { EMPTY_VIEW, nextView } from './packView';
 import { AdvancedFields, BreadthPicker, MainInput } from './RolePanel';
-import { EXAMPLE_ROLES, Examples, RolePicker } from './RolePicker';
+import { EXAMPLE_ROLES, Examples, RoleLibrary, RolePicker } from './RolePicker';
+import { ROLE_LIBRARY, type LibraryRole } from './library';
 import { SavedPanel, type SavedPack } from './SavedPanel';
 import { addTitle, brief, buildPack, defaultSaveName, packMeta, packText, packTitle } from './strings';
 
@@ -64,6 +66,7 @@ export function App() {
   const [form, setForm] = useState<FormVals>(init.form);
   const [breadth, setBreadth] = useState<Breadth>(init.breadth);
   const [roleName, setRoleName] = useState(init.role);
+  const [libRole, setLibRole] = useState<LibraryRole | null>(null);
   const [saveName, setSaveName] = useState('');
   const [dlg, setDlg] = useState({ text: '', n: 0 });
   const advRef = useRef<HTMLDetailsElement>(null);
@@ -122,11 +125,24 @@ export function App() {
     const next = { ...form, title: v.title, must: v.must, nice: v.nice, exc: v.exc };
     const [p, c] = ROLE_FRED[v.fam];
     setRoleName(name);
+    setLibRole(null);
     setForm(next);
     setIdle(p);
     const n = buildPack(brief(next, breadth, name)).length;
     react(`${name}: ${n} strings ready. The best fits are on top.`, p, c);
   }, [form, breadth, react, setIdle]);
+
+  /** A role from the one-click library: titles, must-haves and exclusions; location and seniority stay. */
+  const pickLib = (r: LibraryRole) => {
+    const next = { ...form, title: r.title, must: r.inc, nice: '', exc: r.exc };
+    const [p, c] = ROLE_FRED[famOf(r.title)];
+    setRoleName('');
+    setLibRole(r);
+    setForm(next);
+    setIdle(p);
+    const n = buildPack(brief(next, breadth, '')).length;
+    react(`${r.name}: ${n} strings ready. The best fits are on top.`, p, c);
+  };
 
   const chooseBreadth = (x: Breadth) => {
     if (x === breadth) return;
@@ -194,6 +210,7 @@ export function App() {
         else { openAdv(); requestAnimationFrame(() => jumpTo(document.querySelector(`#roles [data-role="${CSS.escape(k)}"]`))); }
       },
     })),
+    ...ROLE_LIBRARY.flatMap((g) => g.roles.map((r) => ({ group: 'One-click roles', label: r.name + ' (' + g.label + ')', run: () => { pickLib(r); jumpTo(document.getElementById('app')); } }))),
     ...BREADTHS.map((x) => ({
       group: 'How wide',
       label: 'Make it ' + x.label.toLowerCase(),
@@ -213,6 +230,7 @@ export function App() {
       <div className="tool-card">
         <MainInput form={form} onField={onField} onSuggest={onSuggest} />
         <Examples active={activeRole} onPick={pickRole} />
+        <RoleLibrary active={libRole && libRole.title === form.title ? libRole : null} onPick={pickLib} xrayUrl={site.links.xray} />
         <BreadthPicker breadth={breadth} onBreadth={chooseBreadth} />
         <Pack
           view={view}
