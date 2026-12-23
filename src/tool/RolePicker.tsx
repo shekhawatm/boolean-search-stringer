@@ -1,7 +1,8 @@
 // Ready-made roles: three as one-click examples under the main box, all ten under Advanced options.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { tabKeys } from '../shared/tabs';
 import { ROLE_NAMES } from './data';
-import { LIBRARY_COUNT, ROLE_LIBRARY, type LibNet, type LibraryRole } from './library';
+import { groupOf, LIBRARY_COUNT, ROLE_LIBRARY, type LibNet, type LibraryRole } from './library';
 
 /** The three roles offered as examples. */
 export const EXAMPLE_ROLES = ['Product designer', 'Software engineer', 'Account executive'];
@@ -54,17 +55,19 @@ interface LibraryProps {
 
 /** One-click roles for every function, grouped by function. */
 export function RoleLibrary({ active, onPick, xrayUrl }: LibraryProps) {
-  const [group, setGroup] = useState(ROLE_LIBRARY[0].id);
+  const [group, setGroup] = useState(groupOf(active));
+  // a role picked elsewhere (⌘K, a shared link) opens its own tab
+  useEffect(() => { if (active) setGroup(groupOf(active)); }, [active]);
   const g = ROLE_LIBRARY.find((x) => x.id === group) ?? ROLE_LIBRARY[0];
   return (
     <div className="rolelib">
       <span className="field-label" id="libL">One-click roles <span className="rolelib-n">{LIBRARY_COUNT}</span></span>
-      <div className="rolelib-groups" role="tablist" aria-labelledby="libL">
+      <div className="rolelib-groups" role="tablist" aria-labelledby="libL" onKeyDown={tabKeys}>
         {ROLE_LIBRARY.map((x) => (
-          <button key={x.id} type="button" role="tab" aria-selected={x.id === g.id} className="rolelib-g" onClick={() => setGroup(x.id)}>{x.label}</button>
+          <button key={x.id} type="button" role="tab" id={'lib-' + x.id} aria-selected={x.id === g.id} aria-controls="libPanel" tabIndex={x.id === g.id ? 0 : -1} className="rolelib-g" onClick={() => setGroup(x.id)}>{x.label}</button>
         ))}
       </div>
-      <div className="rolelib-roles" role="tabpanel">
+      <div className="rolelib-roles" role="tabpanel" id="libPanel" aria-labelledby={'lib-' + g.id}>
         {g.roles.map((r) => (
           <button key={r.name} type="button" className="example" aria-pressed={active?.name === r.name} onClick={() => onPick(r)}>{r.name}</button>
         ))}
