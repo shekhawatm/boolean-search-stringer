@@ -1,5 +1,7 @@
 // The form, split in two: the main "Role or skills" box with "How wide" (always visible), and the
 // rest (skills, exclusions, location, seniority) under Advanced options.
+import { CITIES } from '../shared/jd';
+import { pasteJd } from '../shared/JdPanel';
 import { BREADTHS, BREADTH_HINT, COUNTRIES, type Breadth, type FormVals } from './data';
 import { suggestions } from './strings';
 
@@ -11,14 +13,15 @@ const textProps = (form: FormVals, onField: OnField) => (key: Exclude<keyof Form
   onChange: (e: { target: { value: string } }) => onField(key, e.target.value),
 });
 
-export function MainInput({ form, onField, onSuggest }: { form: FormVals; onField: OnField; onSuggest: (t: string) => void }) {
+export function MainInput({ form, onField, onSuggest, onJd }: { form: FormVals; onField: OnField; onSuggest: (t: string) => void; onJd: (txt: string) => void }) {
   const text = textProps(form, onField);
-  const more = suggestions(form.title).slice(0, 3);
+  // a solutions engineer sells: software titles would bring back the wrong people
+  const more = /\b(solutions?|sales|pre-?sales|customer) (engineer|architect|consultant)/i.test(form.title) ? [] : suggestions(form.title).slice(0, 3);
   return (
     <div className="field main-field">
       <label className="field-label big" htmlFor="title">Role or skills</label>
-      <input type="text" {...text('title')} className="input-big" placeholder="e.g. Product Designer, UX Designer" autoComplete="off" aria-describedby="titleHint" enterKeyHint="done" />
-      <p className="hint" id="titleHint">Add a few job titles, separated by commas. The first ones count most.</p>
+      <input type="text" {...text('title')} className="input-big" placeholder="e.g. Product Designer, UX Designer" autoComplete="off" aria-describedby="titleHint" enterKeyHint="done" onPaste={pasteJd(onJd)} />
+      <p className="hint" id="titleHint">Add a few job titles, separated by commas. The first ones count most. Or paste a whole job description.</p>
       {more.length > 0 && (
         <div className="suggest" id="sugg">
           <span className="hint">Also try:</span>
@@ -32,16 +35,16 @@ export function MainInput({ form, onField, onSuggest }: { form: FormVals; onFiel
 }
 
 /** Almost every search needs a place, so this sits in the main card. */
-export function LocationInput({ form, onField }: { form: FormVals; onField: OnField }) {
+export function LocationInput({ form, onField, note }: { form: FormVals; onField: OnField; note: string }) {
   const text = textProps(form, onField);
   return (
     <div className="field loc-field">
       <label className="field-label" htmlFor="loc">Location</label>
-      <input type="text" {...text('loc')} list="places" placeholder="e.g. Brazil | Argentina" autoComplete="off" aria-describedby="locHint" enterKeyHint="done" />
+      <input type="text" {...text('loc')} list="places" placeholder="e.g. Brazil, Argentina" autoComplete="off" aria-describedby="locHint" enterKeyHint="done" />
       <datalist id="places">
-        {COUNTRIES.map((c) => <option key={c} value={c} />)}
+        {[...COUNTRIES, ...CITIES].map((c) => <option key={c} value={c} />)}
       </datalist>
-      <p className="hint" id="locHint">Optional. Used in the Google, GitHub and ATS strings. On LinkedIn, set it with LinkedIn’s own filter.</p>
+      <p className="hint" id="locHint">{note ? note + ' On LinkedIn, use its own location filter.' : 'Optional. One place, or several with commas. On LinkedIn, use its own location filter.'}</p>
     </div>
   );
 }
@@ -71,7 +74,7 @@ export function AdvancedFields({ form, onField }: { form: FormVals; onField: OnF
         <div className="field">
           <label className="field-label" htmlFor="must">Must-have skills</label>
           <input type="text" {...text('must')} placeholder="Figma, design systems" autoComplete="off" aria-describedby="mustHint" />
-          <p className="hint" id="mustHint">Most important first. Use | for either: Go | Golang.</p>
+          <p className="hint" id="mustHint">Most important first. Write “or” for either one: Go or Golang.</p>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="nice">Nice to have</label>

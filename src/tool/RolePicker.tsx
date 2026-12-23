@@ -49,8 +49,8 @@ interface LibraryProps {
   /** The library role last loaded, or null. */
   active: LibraryRole | null;
   onPick: (r: LibraryRole) => void;
-  /** X-Ray Finder's address, for searching where the work shows. */
-  xrayUrl: string;
+  /** This search in X-Ray Finder, on the network where the role's work shows. */
+  xrayUrl: (r: LibraryRole) => string;
 }
 
 /** One-click roles for every function, grouped by function. */
@@ -75,7 +75,7 @@ export function RoleLibrary({ active, onPick, xrayUrl }: LibraryProps) {
       {active && (
         <p className="rolelib-best">
           <span>Their work shows on {active.nets.map((k) => NET_NAME[k]).join(', ')}.</span>
-          <a href={xrayUrl}>Search there with X-Ray Finder</a>
+          <a href={xrayUrl(active)}>Search there with X-Ray Finder</a>
         </p>
       )}
     </div>

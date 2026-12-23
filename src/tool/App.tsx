@@ -4,6 +4,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { site } from '../config';
 import { useCommands } from '../shared/commands';
 import { useSaved } from '../shared/savedSearches';
+import { JdPanel } from '../shared/JdPanel';
+import { readJd } from '../shared/jd';
+import { placeNote, plain } from '../shared/plain';
 import { SearchTools } from '../shared/SearchTools';
 import { clearShared, readShared, shareLink } from '../shared/share';
 import { Shell } from '../shared/Shell';
@@ -26,12 +29,16 @@ import { addTitle, brief as plainBrief, buildPack, defaultSaveName, packMeta, pa
 // localStorage keys, unchanged from the single-page version
 const K_FORM = 'bs-form', K_BREADTH = 'bs-breadth', K_ROLE = 'bs-role';
 
-/** The brief, with the library's word on what kind of role it is where the title alone misleads. */
+/** The brief from the form as it was meant ("Brazil, Argentina" is two places), with the library's word on
+    what kind of role it is where the title alone misleads. */
 function brief(f: FormVals, breadth: Breadth, roleName: string): Brief {
-  const b = plainBrief(f, breadth, roleName);
+  const b = plainBrief(plain(f), breadth, roleName);
   const fam = findLibraryRole(f.title)?.fam;
   return fam ? { ...b, fam } : b;
 }
+
+/** The pack, without a GitHub search that has nothing to filter on: it would match everyone there. */
+const packOf = (b: Brief) => buildPack(b).filter((s) => s.id !== 'ghn' || s.q !== 'followers:>5');
 
 /** Lay saved values over the form, field by field, the way the old page's setVals did. */
 function mergeVals(base: FormVals, v: Partial<Record<keyof FormVals, unknown>> | null | undefined): FormVals {
@@ -96,7 +103,7 @@ export function App() {
   const removeSaved = useSaved((s) => s.remove);
 
   const b = useMemo(() => brief(form, breadth, roleName), [form, breadth, roleName]);
-  const pack = useMemo(() => buildPack(b), [b]);
+  const pack = useMemo(() => packOf(b), [b]);
 
   // remember what changed since last time, so cards can show what's new
   const [view, setView] = useState(() => nextView(EMPTY_VIEW, pack));
@@ -168,7 +175,7 @@ export function App() {
     setRoleName(name);
     setForm(next);
     setIdle(p);
-    const n = buildPack(brief(next, breadth, name)).length;
+    const n = packOf(brief(next, breadth, name)).length;
     react(`${name}: ${n} strings ready. The best fits are on top.`, p, c);
   }, [form, breadth, react, setIdle, keep]);
 
@@ -181,8 +188,29 @@ export function App() {
     setRoleName('');
     setForm(next);
     setIdle(p);
-    const n = buildPack(brief(next, breadth, '')).length;
+    const n = packOf(brief(next, breadth, '')).length;
     react(`${r.name}: ${n} strings ready. The best fits are on top.`, p, c);
+  };
+
+  const fillFromJd = (txt: string) => {
+    if (!txt.trim()) { toast.show('Paste a job description first'); return; }
+    const r = readJd(txt);
+    if (!r.title && !r.skills.length) { toast.show('No job title or skills found in that text'); return; }
+    const next = { ...form, title: r.title || form.title, must: r.skills.slice(0, 3).join(', '), nice: r.skills.slice(3, 7).join(', '), loc: form.loc || r.place || '', exc: form.exc || 'intern, student' };
+    keep();
+    store.set(K_ROLE, '');
+    setRoleName('');
+    setForm(next);
+    react(`${packOf(brief(next, breadth, '')).length} strings ready from the job description. Check the role and skills.`, 'notes', 'notes');
+  };
+
+  const clear = () => {
+    setUndoTo({ form, role: roleName });
+    store.set(K_ROLE, '');
+    setRoleName('');
+    setForm(EMPTY_FORM);
+    react('All clear. Who are we looking for?', 'bounce');
+    requestAnimationFrame(() => document.getElementById('title')?.focus());
   };
 
   const chooseBreadth = (x: Breadth) => {
@@ -206,7 +234,7 @@ export function App() {
 
   const copyAll = () => {
     if (!pack.length) { toast.show('Pick a role first'); return; }
-    const text = packText(title, breadth, form.loc, pack);
+    const text = packText(title, breadth, plain(form).loc, pack);
     const blocked = () => setDlg((d) => ({ text, n: d.n + 1 }));
     try {
       navigator.clipboard.writeText(text).then(() => {
@@ -270,6 +298,7 @@ export function App() {
     })),
     { group: 'Actions', label: 'Save this search', run: save },
     ...(hasPack ? [{ group: 'Actions', label: 'Copy a link to this search', run: copyLink }] : []),
+    ...(hasPack ? [{ group: 'Actions', label: 'Start over', run: clear }] : []),
     ...(undoTo ? [{ group: 'Actions', label: 'Undo and bring my search back', run: undo }] : []),
     { group: 'Actions', label: 'Copy the whole pack', run: copyAll },
     { group: 'Actions', label: 'Show advanced options', run: () => { openAdv(); requestAnimationFrame(() => jumpTo(advRef.current)); } },
@@ -282,10 +311,10 @@ export function App() {
   return (
     <Shell site={site} helper={<Helper view={helper.view} />}>
       <div className="tool-card">
-        <MainInput form={form} onField={onField} onSuggest={onSuggest} />
-        <LocationInput form={form} onField={onField} />
+        <MainInput form={form} onField={onField} onSuggest={onSuggest} onJd={fillFromJd} />
+        <LocationInput form={form} onField={onField} note={placeNote(form.loc, plain(form).loc)} />
         <Examples active={activeRole} onPick={pickRole} />
-        <RoleLibrary active={libRole} onPick={pickLib} xrayUrl={site.links.xray} />
+        <RoleLibrary active={libRole} onPick={pickLib} xrayUrl={(r) => shareLink({ net: r.nets[0], title: form.title, inc: form.must, exc: form.exc, loc: form.loc, noin: form.noin ? '1' : '' }, site.links.xray)} />
         <BreadthPicker breadth={breadth} onBreadth={chooseBreadth} />
         <Pack
           view={view}
@@ -310,7 +339,7 @@ export function App() {
               </div>
             </div>
           }
-          tools={<SearchTools onCopyLink={hasPack ? copyLink : null} onUndo={undoTo ? undo : null} />}
+          tools={<SearchTools onCopyLink={hasPack ? copyLink : null} onUndo={undoTo ? undo : null} onClear={hasPack ? clear : null} />}
           onCopied={(s) => {
             toast.show('Copied: ' + s.name);
             react('Copied. Paste it straight in.', 'email', 'joy');
@@ -321,10 +350,11 @@ export function App() {
         <details className="adv" ref={advRef}>
           <summary>
             Advanced options
-            <span className="adv-sum">Skills, words to leave out, seniority and all ten roles</span>
+            <span className="adv-sum">Skills, words to leave out, seniority and job description reader</span>
           </summary>
           <div className="adv-body">
             <AdvancedFields form={form} onField={onField} />
+            <JdPanel onFill={fillFromJd} />
             <div className="adv-block">
               <RolePicker active={activeRole} onPick={pickRole} />
             </div>
