@@ -28,9 +28,11 @@ interface Props extends CardActions {
   live: ReactNode;
   /** The Copy bar, drawn between the header and the cards. */
   actions: ReactNode;
+  /** Undo and copy link, under the Copy bar. */
+  tools: ReactNode;
 }
 
-export function Pack({ view, title, meta, live, actions, ...cardActions }: Props) {
+export function Pack({ view, title, meta, live, actions, tools, ...cardActions }: Props) {
   const best = view.pack.filter(isBest), more = view.pack.filter((s) => !isBest(s));
   const card = (s: PackItem, i: number) => (
     <Card key={`${view.layout}:${s.id}`} s={s} i={i} st={view.cards[s.id]} {...cardActions} />
@@ -43,6 +45,7 @@ export function Pack({ view, title, meta, live, actions, ...cardActions }: Props
       </div>
       {view.pack.length > 0 && <p className="hint" id="packMeta">{meta}</p>}
       {actions}
+      {tools}
       <div className="scards" id="best">
         {view.pack.length ? best.map(card) : (
           <div className="empty">

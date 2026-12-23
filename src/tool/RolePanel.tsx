@@ -31,6 +31,21 @@ export function MainInput({ form, onField, onSuggest }: { form: FormVals; onFiel
   );
 }
 
+/** Almost every search needs a place, so this sits in the main card. */
+export function LocationInput({ form, onField }: { form: FormVals; onField: OnField }) {
+  const text = textProps(form, onField);
+  return (
+    <div className="field loc-field">
+      <label className="field-label" htmlFor="loc">Location</label>
+      <input type="text" {...text('loc')} list="places" placeholder="e.g. Brazil | Argentina" autoComplete="off" aria-describedby="locHint" enterKeyHint="done" />
+      <datalist id="places">
+        {COUNTRIES.map((c) => <option key={c} value={c} />)}
+      </datalist>
+      <p className="hint" id="locHint">Optional. Used in the Google, GitHub and ATS strings. On LinkedIn, set it with LinkedIn’s own filter.</p>
+    </div>
+  );
+}
+
 export function BreadthPicker({ breadth, onBreadth }: { breadth: Breadth; onBreadth: (b: Breadth) => void }) {
   return (
     <div className="field">
@@ -67,14 +82,6 @@ export function AdvancedFields({ form, onField }: { form: FormVals; onField: OnF
           <label className="field-label" htmlFor="exc">Leave out</label>
           <input type="text" {...text('exc')} placeholder="intern, student" autoComplete="off" aria-describedby="excHint" />
           <p className="hint" id="excHint">Pages with these words are skipped.</p>
-        </div>
-        <div className="field">
-          <label className="field-label" htmlFor="loc">Location</label>
-          <input type="text" {...text('loc')} list="places" placeholder="Brazil | Argentina" autoComplete="off" aria-describedby="locHint" />
-          <datalist id="places">
-            {COUNTRIES.map((c) => <option key={c} value={c} />)}
-          </datalist>
-          <p className="hint" id="locHint">Used in Google strings. On LinkedIn, set it with LinkedIn’s own filter.</p>
         </div>
         <div className="field">
           <label className="field-label" htmlFor="sen">Seniority</label>

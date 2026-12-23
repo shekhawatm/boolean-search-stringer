@@ -4,26 +4,34 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { site } from '../config';
 import { useCommands } from '../shared/commands';
 import { useSaved } from '../shared/savedSearches';
+import { SearchTools } from '../shared/SearchTools';
+import { clearShared, readShared, shareLink } from '../shared/share';
 import { Shell } from '../shared/Shell';
 import { jumpTo, store } from '../shared/util';
 import { restartClass } from './anim';
 import {
   BREADTHS, BREADTH_SAY, EMPTY_FORM, FIRST_LIVE, ROLE_FRED, ROLE_NAMES, isBreadth, roleOf,
-  type Breadth, type FormVals, type PoseName,
-  famOf,
+  famOf, type Breadth, type FormVals, type PoseName,
 } from './data';
 import { Helper, useHelper } from './Helper';
 import { PackDialog, Toast, useToast } from './Overlays';
 import { Pack } from './Pack';
 import { EMPTY_VIEW, nextView } from './packView';
-import { AdvancedFields, BreadthPicker, MainInput } from './RolePanel';
+import { AdvancedFields, BreadthPicker, LocationInput, MainInput } from './RolePanel';
 import { EXAMPLE_ROLES, Examples, RoleLibrary, RolePicker } from './RolePicker';
-import { ROLE_LIBRARY, type LibraryRole } from './library';
+import { findLibraryRole, ROLE_LIBRARY, type LibraryRole } from './library';
 import { SavedPanel, type SavedPack } from './SavedPanel';
-import { addTitle, brief, buildPack, defaultSaveName, packMeta, packText, packTitle } from './strings';
+import { addTitle, brief as plainBrief, buildPack, defaultSaveName, packMeta, packText, packTitle, type Brief } from './strings';
 
 // localStorage keys, unchanged from the single-page version
 const K_FORM = 'bs-form', K_BREADTH = 'bs-breadth', K_ROLE = 'bs-role';
+
+/** The brief, with the library's word on what kind of role it is where the title alone misleads. */
+function brief(f: FormVals, breadth: Breadth, roleName: string): Brief {
+  const b = plainBrief(f, breadth, roleName);
+  const fam = findLibraryRole(f.title)?.fam;
+  return fam ? { ...b, fam } : b;
+}
 
 /** Lay saved values over the form, field by field, the way the old page's setVals did. */
 function mergeVals(base: FormVals, v: Partial<Record<keyof FormVals, unknown>> | null | undefined): FormVals {
@@ -43,6 +51,8 @@ interface Boot {
   breadth: Breadth;
   role: string;
   idle: PoseName;
+  /** The form a shared link replaced. */
+  replaced: FormVals | null;
 }
 
 function boot(): Boot {
@@ -57,8 +67,13 @@ function boot(): Boot {
     const v = roleOf(role)!; // non-null: 'Product designer' is one of the ten roles
     form = { title: v.title, must: v.must, nice: v.nice, exc: v.exc, loc: 'Brazil | Argentina', sen: '', noin: false };
   }
+  const s = readShared(location.hash);
+  if (s) {
+    const shared = mergeVals(EMPTY_FORM, { ...s, noin: s.noin === '1' });
+    return { form: shared, breadth: isBreadth(s.breadth) ? s.breadth : 'bal', role: s.role ?? '', idle: 'hips', replaced: saved ? form : null };
+  }
   const def = roleOf(role);
-  return { form, breadth: isBreadth(b) ? b : 'bal', role, idle: def ? ROLE_FRED[def.fam][0] : 'hips' };
+  return { form, breadth: isBreadth(b) ? b : 'bal', role, idle: def ? ROLE_FRED[def.fam][0] : 'hips', replaced: null };
 }
 
 export function App() {
@@ -66,7 +81,9 @@ export function App() {
   const [form, setForm] = useState<FormVals>(init.form);
   const [breadth, setBreadth] = useState<Breadth>(init.breadth);
   const [roleName, setRoleName] = useState(init.role);
-  const [libRole, setLibRole] = useState<LibraryRole | null>(null);
+  const libRole = findLibraryRole(form.title);
+  /** The form and role as they were before a preset or shared link replaced them. */
+  const [undoTo, setUndoTo] = useState<{ form: FormVals; role: string } | null>(init.replaced && { form: init.replaced, role: '' });
   const [saveName, setSaveName] = useState('');
   const [dlg, setDlg] = useState({ text: '', n: 0 });
   const advRef = useRef<HTMLDetailsElement>(null);
@@ -114,30 +131,54 @@ export function App() {
     hadPack.current = hasPack;
   }, [hasPack]);
 
+  // a shared link has been read: tidy the address, and open the next one pasted into this tab
+  useEffect(() => {
+    clearShared();
+    const onHash = () => { if (readShared(location.hash)) location.reload(); };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   /* ---------- actions ---------- */
   const activeRole = roleOf(roleName)?.title === form.title ? roleName : '';
   const title = pack.length ? packTitle(b) : 'Your string pack';
 
+  /** Before a preset fills the form, keep a search the person wrote. An untouched preset isn't worth keeping. */
+  const keep = useCallback(() => {
+    const role = roleOf(roleName), lib = findLibraryRole(form.title);
+    const preset = (role && role.title === form.title && role.must === form.must && role.nice === form.nice && role.exc === form.exc)
+      || (lib && lib.inc === form.must && !form.nice && lib.exc === form.exc);
+    if (!undoTo && !preset && (form.title.trim() || form.must.trim())) setUndoTo({ form, role: roleName });
+  }, [undoTo, form, roleName]);
+  const undo = () => {
+    if (!undoTo) return;
+    setForm(undoTo.form);
+    setRoleName(undoTo.role);
+    setUndoTo(null);
+    react('Your search is back.', 'bounce');
+  };
+
   const pickRole = useCallback((name: string) => {
     const v = roleOf(name);
     if (!v) return;
+    keep();
     store.set(K_ROLE, name);
     const next = { ...form, title: v.title, must: v.must, nice: v.nice, exc: v.exc };
     const [p, c] = ROLE_FRED[v.fam];
     setRoleName(name);
-    setLibRole(null);
     setForm(next);
     setIdle(p);
     const n = buildPack(brief(next, breadth, name)).length;
     react(`${name}: ${n} strings ready. The best fits are on top.`, p, c);
-  }, [form, breadth, react, setIdle]);
+  }, [form, breadth, react, setIdle, keep]);
 
   /** A role from the one-click library: titles, must-haves and exclusions; location and seniority stay. */
   const pickLib = (r: LibraryRole) => {
     const next = { ...form, title: r.title, must: r.inc, nice: '', exc: r.exc };
-    const [p, c] = ROLE_FRED[famOf(r.title)];
+    const [p, c] = ROLE_FRED[r.fam ?? famOf(r.title)];
+    keep();
+    store.set(K_ROLE, '');
     setRoleName('');
-    setLibRole(r);
     setForm(next);
     setIdle(p);
     const n = buildPack(brief(next, breadth, '')).length;
@@ -154,6 +195,7 @@ export function App() {
 
   const onField = <Key extends keyof FormVals>(key: Key, value: FormVals[Key]) => {
     setForm((f) => ({ ...f, [key]: value }));
+    setUndoTo(null);
     typing();
   };
 
@@ -176,6 +218,12 @@ export function App() {
     }
   };
 
+  const copyLink = () => {
+    const url = shareLink({ title: form.title, must: form.must, nice: form.nice, exc: form.exc, loc: form.loc, sen: form.sen, noin: form.noin ? '1' : '', breadth, role: activeRole });
+    const blocked = () => toast.show('Your browser blocked copying');
+    try { navigator.clipboard.writeText(url).then(() => toast.show('Link copied'), blocked); } catch { blocked(); }
+  };
+
   const save = () => {
     if (!pack.length) { toast.show('Pick a role first'); return; }
     const name = saveName.trim() || defaultSaveName(form);
@@ -187,8 +235,12 @@ export function App() {
 
   const load = (s: SavedPack) => {
     setForm((f) => mergeVals(f, s.v));
-    setBreadth(isBreadth(s.breadth) ? s.breadth : 'bal');
+    const br = isBreadth(s.breadth) ? s.breadth : 'bal';
+    setBreadth(br);
+    store.set(K_BREADTH, br);
     setRoleName(s.role || '');
+    store.set(K_ROLE, s.role || '');
+    setUndoTo(null);
     react('Loaded ' + s.name + '.', 'notes', 'notes');
   };
 
@@ -217,6 +269,8 @@ export function App() {
       run: () => { chooseBreadth(x.id); jumpTo(document.querySelector(`#breadth [data-b="${x.id}"]`)); },
     })),
     { group: 'Actions', label: 'Save this search', run: save },
+    ...(hasPack ? [{ group: 'Actions', label: 'Copy a link to this search', run: copyLink }] : []),
+    ...(undoTo ? [{ group: 'Actions', label: 'Undo and bring my search back', run: undo }] : []),
     { group: 'Actions', label: 'Copy the whole pack', run: copyAll },
     { group: 'Actions', label: 'Show advanced options', run: () => { openAdv(); requestAnimationFrame(() => jumpTo(advRef.current)); } },
   ]);
@@ -229,8 +283,9 @@ export function App() {
     <Shell site={site} helper={<Helper view={helper.view} />}>
       <div className="tool-card">
         <MainInput form={form} onField={onField} onSuggest={onSuggest} />
+        <LocationInput form={form} onField={onField} />
         <Examples active={activeRole} onPick={pickRole} />
-        <RoleLibrary active={libRole && libRole.title === form.title ? libRole : null} onPick={pickLib} xrayUrl={site.links.xray} />
+        <RoleLibrary active={libRole} onPick={pickLib} xrayUrl={site.links.xray} />
         <BreadthPicker breadth={breadth} onBreadth={chooseBreadth} />
         <Pack
           view={view}
@@ -255,6 +310,7 @@ export function App() {
               </div>
             </div>
           }
+          tools={<SearchTools onCopyLink={hasPack ? copyLink : null} onUndo={undoTo ? undo : null} />}
           onCopied={(s) => {
             toast.show('Copied: ' + s.name);
             react('Copied. Paste it straight in.', 'email', 'joy');
@@ -265,7 +321,7 @@ export function App() {
         <details className="adv" ref={advRef}>
           <summary>
             Advanced options
-            <span className="adv-sum">Skills, words to leave out, location, seniority and all ten roles</span>
+            <span className="adv-sum">Skills, words to leave out, seniority and all ten roles</span>
           </summary>
           <div className="adv-body">
             <AdvancedFields form={form} onField={onField} />
