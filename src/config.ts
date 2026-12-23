@@ -16,7 +16,7 @@ export const site: SiteConfig = {
       mark: "in one go"
     },
     stats: [
-      ["10", "Ready-made roles"],
+      ["32", "Ready-made roles"],
       ["1 click", "To copy the whole pack"],
       ["0", "Sign-ups or tracking"]
     ],
@@ -25,7 +25,7 @@ export const site: SiteConfig = {
     steps: [
       [
         "Pick a role",
-        "Ten ready-made roles, or your own titles."
+        "32 ready-made roles, your own titles, or a job description."
       ],
       [
         "Shape the search",
